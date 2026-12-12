@@ -13,6 +13,18 @@
   let mergeOpenId = null; // player id with the merge picker open
   let mergeTargetId = ""; // chosen merge target (survives re-renders)
 
+  // ---------- Custom weeks ----------
+  // One-off house rules for specific competition weeks, keyed by the week's
+  // Monday (YYYY-MM-DD). Purely informational: entry, scoring and every stat
+  // work exactly as in a normal week — nothing is changed or deleted.
+  const CUSTOM_WEEKS = {
+    "2026-12-14": {
+      emoji: "🙌",
+      title: "All Darts At Once Week",
+      rule: "House rule: throw all three darts at the same time — one hand, one throw, three darts.",
+    },
+  };
+
   // ---------- Match (x01 game) state ----------
   // Purely a live scorer — nothing here is saved to the leaderboard.
   const GAME_STARTS = [101, 201, 301, 401, 501, 601, 701, 801, 901, 1001];
@@ -45,6 +57,12 @@
     deleteBtn: document.getElementById("deleteBtn"),
     formMsg: document.getElementById("formMsg"),
     toast: document.getElementById("toast"),
+    cwModal: document.getElementById("customWeekModal"),
+    cwEmoji: document.getElementById("cwEmoji"),
+    cwTitle: document.getElementById("cwTitle"),
+    cwDates: document.getElementById("cwDates"),
+    cwRule: document.getElementById("cwRule"),
+    cwClose: document.getElementById("cwClose"),
     syncDot: document.getElementById("syncDot"),
     syncText: document.getElementById("syncText"),
   };
@@ -137,6 +155,75 @@
   function currentLeague() {
     const today = new Date();
     return leagueForDate(today) || { type: "spring", year: today.getFullYear() };
+  }
+
+  // ---------- Custom week helpers ----------
+  function customWeekFor(start) {
+    return CUSTOM_WEEKS[toKey(start)] || null;
+  }
+
+  // The custom week worth announcing in the popup: its Friday hasn't passed
+  // and its Monday is at most a week away.
+  function announceableCustomWeek() {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    for (const key of Object.keys(CUSTOM_WEEKS).sort()) {
+      const monday = parseKey(key);
+      const friday = addDays(monday, DAYS_PER_WEEK - 1);
+      if (today >= addDays(monday, -7) && today <= friday) {
+        return { key, cfg: CUSTOM_WEEKS[key] };
+      }
+    }
+    return null;
+  }
+
+  let cwAutoHideTimer;
+
+  function hideCustomWeekPopup() {
+    clearTimeout(cwAutoHideTimer);
+    el.cwModal.hidden = true;
+  }
+
+  function maybeShowCustomWeekPopup() {
+    const found = announceableCustomWeek();
+    if (!found) return;
+    let seen = false;
+    try {
+      seen = localStorage.getItem(`customWeekSeen:${found.key}`) === "1";
+    } catch (e) {}
+    if (seen) return;
+
+    const monday = parseKey(found.key);
+    const friday = addDays(monday, DAYS_PER_WEEK - 1);
+    el.cwEmoji.textContent = found.cfg.emoji;
+    el.cwTitle.textContent = found.cfg.title;
+    el.cwDates.textContent = `${fmtShort(monday)} – ${fmtShort(friday)}, ${friday.getFullYear()}`;
+    el.cwRule.textContent = found.cfg.rule;
+    el.cwModal.hidden = false;
+    el.cwClose.onclick = () => {
+      try {
+        localStorage.setItem(`customWeekSeen:${found.key}`, "1");
+      } catch (e) {}
+      hideCustomWeekPopup();
+    };
+    // Unattended screens (the office TV) shouldn't stay covered all week:
+    // auto-hide after a while WITHOUT marking it seen, so it shows again on
+    // the next page load until someone actually dismisses it.
+    clearTimeout(cwAutoHideTimer);
+    cwAutoHideTimer = setTimeout(hideCustomWeekPopup, 45000);
+  }
+
+  function customWeekBannerHtml() {
+    const cw = customWeekFor(weekStart);
+    if (!cw) return "";
+    return `
+      <div class="customweek">
+        <span class="customweek__emoji">${cw.emoji}</span>
+        <div>
+          <div class="customweek__title">${escapeHtml(cw.title)}</div>
+          <div class="customweek__rule">${escapeHtml(cw.rule)} Scores count exactly as in a normal week.</div>
+        </div>
+      </div>`;
   }
 
   // ---------- Data access ----------
@@ -234,7 +321,9 @@
     const end = addDays(weekStart, DAYS_PER_WEEK - 1); // Friday
     const isThisWeek = sameDay(weekStart, startOfWeek(new Date()));
     const suffix = isThisWeek ? " · This week" : "";
-    el.weekRange.textContent = `${fmtShort(weekStart)} – ${fmtShort(end)}, ${end.getFullYear()}${suffix}`;
+    const cw = customWeekFor(weekStart);
+    const cwTag = cw ? ` · ${cw.emoji} ${cw.title}` : "";
+    el.weekRange.textContent = `${fmtShort(weekStart)} – ${fmtShort(end)}, ${end.getFullYear()}${suffix}${cwTag}`;
     el.thisWeek.style.visibility = isThisWeek ? "hidden" : "visible";
   }
 
@@ -412,7 +501,7 @@
   }
 
   function renderWeek() {
-    const banner = weekHighlightsHtml();
+    const banner = customWeekBannerHtml() + weekHighlightsHtml();
     const todayKey = toKey(new Date());
     const rows = data.players
       .map((p) => ({ player: p, ...weekDataFor(p.id, weekStart) }))
@@ -1218,6 +1307,11 @@
     el.dateInput.value = toKey(defaultEntryDate());
     syncTabs();
     refresh();
+    maybeShowCustomWeekPopup();
+    // Clicking the dimmed backdrop closes the popup without marking it seen.
+    el.cwModal.addEventListener("click", (e) => {
+      if (e.target === el.cwModal) hideCustomWeekPopup();
+    });
     // Poll so every office screen stays in sync.
     setInterval(refresh, 15000);
     // Refresh when a tab regains focus.

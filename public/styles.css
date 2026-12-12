@@ -1026,6 +1026,93 @@ body {
   border-color: var(--red);
 }
 
+/* ---------- Custom week ---------- */
+.customweek {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border: 1px solid rgba(246, 195, 67, 0.55);
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(246, 195, 67, 0.14), rgba(246, 195, 67, 0.04));
+}
+
+.customweek__emoji {
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+.customweek__title {
+  font-weight: 800;
+  font-size: 0.98rem;
+  color: var(--gold);
+}
+
+.customweek__rule {
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* ---------- Modal (custom week announcement) ---------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(5, 8, 12, 0.72);
+  backdrop-filter: blur(3px);
+}
+
+.modal__card {
+  max-width: 430px;
+  width: 100%;
+  text-align: center;
+  padding: 28px 26px 24px;
+  border: 1px solid rgba(246, 195, 67, 0.5);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--card) 0%, var(--bg-2) 100%);
+  box-shadow: var(--shadow);
+}
+
+.modal__emoji {
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
+.modal__title {
+  margin: 12px 0 2px;
+  font-size: 1.4rem;
+  color: var(--gold);
+}
+
+.modal__dates {
+  margin: 0 0 12px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.modal__rule {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.modal__note {
+  margin: 0 0 18px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.modal .btn {
+  min-width: 140px;
+}
+
 /* ---------- Footer ---------- */
 .foot {
   text-align: center;
